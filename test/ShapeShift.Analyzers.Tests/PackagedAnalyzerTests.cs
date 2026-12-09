@@ -6,6 +6,7 @@ using System.Composition.Hosting;
 using System.IO.Compression;
 using System.Reflection;
 using System.Runtime.Loader;
+using System.Runtime.Versioning;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CodeFixes;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -78,27 +79,59 @@ public class PackagedAnalyzerTests
 
 	private static string FindPackage()
 	{
+		string? targetFramework = GetTargetFrameworkMoniker();
 		string? directory = Path.GetDirectoryName(typeof(PackagedAnalyzerTests).Assembly.Location);
 		while (directory is not null)
 		{
-			string packageDirectory = Path.Combine(directory, "obj", "test", "ShapeShift.Analyzers.Tests", "package-under-test");
-			if (Directory.Exists(packageDirectory))
+			string packageRoot = Path.Combine(directory, "obj", "test", "ShapeShift.Analyzers.Tests", "package-under-test");
+			if (targetFramework is not null && TryGetPackage(Path.Combine(packageRoot, targetFramework), out string? frameworkPackage))
 			{
-				string[] packages = [
-					.. Directory.EnumerateFiles(packageDirectory, "ShapeShift.*.nupkg")
-					.Where(path => !path.EndsWith(".symbols.nupkg", StringComparison.OrdinalIgnoreCase))
-					.OrderByDescending(File.GetLastWriteTimeUtc),
-				];
-				if (packages is [string package, ..])
-				{
-					return package;
-				}
+				return frameworkPackage;
+			}
+
+			if (TryGetPackage(packageRoot, out string? package))
+			{
+				return package;
 			}
 
 			directory = Path.GetDirectoryName(directory);
 		}
 
 		throw new FileNotFoundException("Could not locate the ShapeShift package produced for analyzer tests.");
+	}
+
+	private static bool TryGetPackage(string packageDirectory, [System.Diagnostics.CodeAnalysis.NotNullWhen(true)] out string? package)
+	{
+		package = null;
+		if (!Directory.Exists(packageDirectory))
+		{
+			return false;
+		}
+
+		string[] packages = [
+			.. Directory.EnumerateFiles(packageDirectory, "ShapeShift.*.nupkg")
+			.Where(path => !path.EndsWith(".symbols.nupkg", StringComparison.OrdinalIgnoreCase))
+			.OrderByDescending(File.GetLastWriteTimeUtc),
+		];
+		if (packages is [string found, ..])
+		{
+			package = found;
+			return true;
+		}
+
+		return false;
+	}
+
+	private static string? GetTargetFrameworkMoniker()
+	{
+		const string Prefix = ".NETCoreApp,Version=v";
+		string? frameworkName = typeof(PackagedAnalyzerTests).Assembly.GetCustomAttribute<TargetFrameworkAttribute>()?.FrameworkName;
+		if (frameworkName?.StartsWith(Prefix, StringComparison.Ordinal) == true)
+		{
+			return "net" + frameworkName[Prefix.Length..];
+		}
+
+		return null;
 	}
 
 	private sealed class PackageAnalyzerAssemblyLoader : IAnalyzerAssemblyLoader
