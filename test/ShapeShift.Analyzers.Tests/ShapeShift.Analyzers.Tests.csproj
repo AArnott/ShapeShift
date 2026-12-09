@@ -45,11 +45,12 @@
     <PropertyGroup>
       <AnalyzerPackageTestOutput>$(BaseIntermediateOutputPath)package-under-test\$(TargetFramework)\</AnalyzerPackageTestOutput>
     </PropertyGroup>
+    <!-- Pack only the framework just built. The assets file still lists every restored framework, so suppress that mismatch; this package is only a vehicle for the analyzers. -->
     <MSBuild
       Projects="..\..\src\ShapeShift\ShapeShift.csproj"
       Targets="Pack"
       BuildInParallel="false"
-      Properties="Configuration=$(Configuration);BuildProjectReferences=false;PackageOutputPath=$(AnalyzerPackageTestOutput)" />
+      Properties="Configuration=$(Configuration);BuildProjectReferences=false;PackageOutputPath=$(AnalyzerPackageTestOutput);TargetFramework=$(TargetFramework);TargetFrameworks=$(TargetFramework);SuppressDependenciesWhenPacking=true;NoWarn=NU5128" />
   </Target>
 
 </Project>
