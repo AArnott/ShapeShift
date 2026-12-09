@@ -12,6 +12,14 @@
     <ProjectReference Include="..\ShapeShift.Analyzers\ShapeShift.Analyzers.csproj" ReferenceOutputAssembly="false" OutputItemType="ShapeShiftAnalyzerPackFile" PrivateAssets="all" />
     <ProjectReference Include="..\ShapeShift.Analyzers.CodeFixes\ShapeShift.Analyzers.CodeFixes.csproj" ReferenceOutputAssembly="false" OutputItemType="ShapeShiftAnalyzerPackFile" PrivateAssets="all" />
   </ItemGroup>
+  <!-- A single-framework pack still reads every restored framework from the assets file.
+       Drop dependency groups for frameworks that are not in this package so the nuspec matches lib/. -->
+  <Target Name="SuppressUnpackedFrameworkDependencies" BeforeTargets="_GetFrameworksWithSuppressedDependencies" Condition="'$(SuppressUnpackedFrameworkDependencies)' == 'true' and '$(UnpackedFrameworks)' != ''">
+    <ItemGroup>
+      <_TfmWithDependenciesSuppressed Include="$(UnpackedFrameworks)" />
+    </ItemGroup>
+  </Target>
+
   <!-- Per-TFM packs, including the analyzer test's Pack invocation, resolve project references in the inner build. -->
   <Target Name="PackShapeShiftAnalyzers" DependsOnTargets="ResolveProjectReferences" BeforeTargets="_GetPackageFiles" Condition="'$(TargetFramework)' != ''">
     <Error Condition="'@(ShapeShiftAnalyzerPackFile)'==''" Text="The ShapeShift analyzers were not resolved, so they would be missing from the package." />

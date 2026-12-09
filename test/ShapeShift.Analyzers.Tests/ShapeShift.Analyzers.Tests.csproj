@@ -45,12 +45,15 @@
     <PropertyGroup>
       <AnalyzerPackageTestOutput>$(BaseIntermediateOutputPath)package-under-test\$(TargetFramework)\</AnalyzerPackageTestOutput>
     </PropertyGroup>
-    <!-- Pack only the framework just built. The assets file still lists every restored framework, so suppress that mismatch; this package is only a vehicle for the analyzers. -->
+    <!-- Pack only the framework just built. Its nuspec is written beside the nupkg so parallel framework builds do not share one nuspec, and dependency groups for the other frameworks are omitted so the nuspec matches lib/. -->
+    <PropertyGroup>
+      <_UnpackedFrameworks>$([System.String]::Copy('$(TargetFrameworks)').Replace('$(TargetFramework)', '').Replace(';;', ';').Trim(';'))</_UnpackedFrameworks>
+    </PropertyGroup>
     <MSBuild
       Projects="..\..\src\ShapeShift\ShapeShift.csproj"
       Targets="Pack"
       BuildInParallel="false"
-      Properties="Configuration=$(Configuration);BuildProjectReferences=false;PackageOutputPath=$(AnalyzerPackageTestOutput);TargetFramework=$(TargetFramework);TargetFrameworks=$(TargetFramework);SuppressDependenciesWhenPacking=true;NoWarn=NU5128" />
+      Properties="Configuration=$(Configuration);BuildProjectReferences=false;PackageOutputPath=$(AnalyzerPackageTestOutput);NuspecOutputPath=$(AnalyzerPackageTestOutput);TargetFramework=$(TargetFramework);TargetFrameworks=$(TargetFramework);SuppressUnpackedFrameworkDependencies=true;UnpackedFrameworks=$(_UnpackedFrameworks)" />
   </Target>
 
 </Project>
