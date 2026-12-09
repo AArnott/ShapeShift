@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <IsAotCompatible Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net8.0'))">true</IsAotCompatible>
+    <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
+    <IsAotCompatible Condition="'$([MSBuild]::GetTargetFrameworkIdentifier($(TargetFramework)))'=='.NETCoreApp'">true</IsAotCompatible>
     <!-- <PackageValidationBaselineVersion>1.0.0</PackageValidationBaselineVersion> -->
   </PropertyGroup>
   <ItemGroup>
@@ -12,7 +12,33 @@
     <ProjectReference Include="..\ShapeShift.Analyzers\ShapeShift.Analyzers.csproj" ReferenceOutputAssembly="false" OutputItemType="ShapeShiftAnalyzerPackFile" PrivateAssets="all" />
     <ProjectReference Include="..\ShapeShift.Analyzers.CodeFixes\ShapeShift.Analyzers.CodeFixes.csproj" ReferenceOutputAssembly="false" OutputItemType="ShapeShiftAnalyzerPackFile" PrivateAssets="all" />
   </ItemGroup>
-  <Target Name="PackShapeShiftAnalyzers" DependsOnTargets="ResolveProjectReferences" BeforeTargets="_GetPackageFiles">
+  <!-- A single-framework pack still reads every restored framework from the assets file.
+       Drop dependency groups for frameworks that are not in this package so the nuspec matches lib/. -->
+  <Target Name="SuppressUnpackedFrameworkDependencies" BeforeTargets="_GetFrameworksWithSuppressedDependencies" Condition="'$(SuppressUnpackedFrameworkDependencies)' == 'true' and '$(UnpackedFrameworks)' != ''">
+    <ItemGroup>
+      <_TfmWithDependenciesSuppressed Include="$(UnpackedFrameworks)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Per-TFM packs, including the analyzer test's Pack invocation, resolve project references in the inner build. -->
+  <Target Name="PackShapeShiftAnalyzers" DependsOnTargets="ResolveProjectReferences" BeforeTargets="_GetPackageFiles" Condition="'$(TargetFramework)' != ''">
+    <Error Condition="'@(ShapeShiftAnalyzerPackFile)'==''" Text="The ShapeShift analyzers were not resolved, so they would be missing from the package." />
+    <ItemGroup>
+      <None Include="@(ShapeShiftAnalyzerPackFile)" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Cross-targeting pack runs _GetPackageFiles on the outer build, which has no ResolveProjectReferences target.
+       The analyzers are TFM-independent, so take their own outputs and pack them once. -->
+  <Target Name="PackShapeShiftAnalyzersCrossTargeting" BeforeTargets="_GetPackageFiles" Condition="'$(TargetFramework)' == ''">
+    <MSBuild
+      Projects="@(ProjectReference)"
+      Condition="'%(ProjectReference.OutputItemType)' == 'ShapeShiftAnalyzerPackFile'"
+      Targets="GetTargetPath"
+      RemoveProperties="TargetFramework;TargetFrameworks"
+      Properties="Configuration=$(Configuration)">
+      <Output TaskParameter="TargetOutputs" ItemName="ShapeShiftAnalyzerPackFile" />
+    </MSBuild>
     <Error Condition="'@(ShapeShiftAnalyzerPackFile)'==''" Text="The ShapeShift analyzers were not resolved, so they would be missing from the package." />
     <ItemGroup>
       <None Include="@(ShapeShiftAnalyzerPackFile)" Pack="true" PackagePath="analyzers/dotnet/cs" Visible="false" />

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net11.0;net10.0</TargetFrameworks>
     <PublishNativeAOTTests>false</PublishNativeAOTTests>
 
     <!--
@@ -40,15 +40,20 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="PackShapeShiftForAnalyzerTests" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+  <!-- Each inner build writes its own package. The cross-targeting outer build has no framework and must not pack over those directories. -->
+  <Target Name="PackShapeShiftForAnalyzerTests" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' and '$(TargetFramework)' != ''">
     <PropertyGroup>
-      <AnalyzerPackageTestOutput>$(BaseIntermediateOutputPath)package-under-test\</AnalyzerPackageTestOutput>
+      <AnalyzerPackageTestOutput>$(BaseIntermediateOutputPath)package-under-test\$(TargetFramework)\</AnalyzerPackageTestOutput>
+    </PropertyGroup>
+    <!-- Pack only the framework just built. Its nuspec is written beside the nupkg so parallel framework builds do not share one nuspec, and dependency groups for the other frameworks are omitted so the nuspec matches lib/. -->
+    <PropertyGroup>
+      <_UnpackedFrameworks>$([System.String]::Copy('$(TargetFrameworks)').Replace('$(TargetFramework)', '').Replace(';;', ';').Trim(';'))</_UnpackedFrameworks>
     </PropertyGroup>
     <MSBuild
       Projects="..\..\src\ShapeShift\ShapeShift.csproj"
       Targets="Pack"
       BuildInParallel="false"
-      Properties="Configuration=$(Configuration);BuildProjectReferences=false;PackageOutputPath=$(AnalyzerPackageTestOutput)" />
+      Properties="Configuration=$(Configuration);BuildProjectReferences=false;PackageOutputPath=$(AnalyzerPackageTestOutput);NuspecOutputPath=$(AnalyzerPackageTestOutput);TargetFramework=$(TargetFramework);TargetFrameworks=$(TargetFramework);SuppressUnpackedFrameworkDependencies=true;UnpackedFrameworks=$(_UnpackedFrameworks)" />
   </Target>
 
 </Project>
