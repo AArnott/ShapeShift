@@ -47,7 +47,7 @@ There may be tests that are known to be unstable or have special requirements. T
 
 To build both managed and NativeAOT tests, run `dotnet publish tools/dirs.proj -c Release`.
 Then run `./tools/dotnet-test-cloud.ps1 -Configuration Release -IncludeNativeAOT`.
-The traversal projects discover projects under `src` and `test`, and publish each eligible test framework targeting .NET 8 or later.
+The traversal projects discover projects under `src` and `test`, and publish each eligible test framework targeting .NET 10 or later.
 Keep test projects in the solution as well: managed test runs still use the solution, while NativeAOT runs use the traversal's evaluated executable paths.
 Test projects can opt out of NativeAOT publishing with `<PublishNativeAOTTests>false</PublishNativeAOTTests>`.
 One restore includes all test target frameworks, runtime identifiers, and NativeAOT compiler dependencies.
@@ -59,9 +59,9 @@ It preserves all other runtime feature options, including invariant globalizatio
 For an existing RID-specific build, `dotnet publish test/ShapeShift.Tests/ShapeShift.Tests.csproj -f net10.0 -r <RID> -p:NativeAOT=true --no-build` publishes native tests from the managed build.
 Use the same configuration, framework, and RID for the preceding build and the publish.
 Test builds use invariant globalization and retain only English satellite resources; RID-specific builds are self-contained.
-Shipping libraries targeting .NET 8 or later opt into NativeAOT compatibility analysis with `IsAotCompatible`.
+Shipping libraries that target .NET 10 or later opt into NativeAOT compatibility analysis with `IsAotCompatible`.
 The `test/AotCompatibilityTest` project complements those analyzers by rooting each shipping assembly and passing it through the NativeAOT compiler during every traversal publish.
-Add each shipping assembly that must be validated as a `TrimmerRootAssembly`, and keep this project publishable in `test/dirs.proj`.
+Add each shipping assembly that must be validated as a `TrimmerRootAssembly`. `test/dirs.proj` publishes that project for each target framework through `PublishAllTargetFrameworks`, because the SDK Publish target does not support multi-targeting.
 Root `Directory.Build.props` supplies project-reference defaults for both traversal and SDK projects that remove the `_IsPublishing` global property for managed dependencies, avoiding duplicate project instances that write to the same outputs during parallel publishing.
 
 ## Releases
