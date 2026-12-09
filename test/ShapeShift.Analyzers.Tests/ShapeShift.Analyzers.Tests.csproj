@@ -40,7 +40,8 @@
     </ItemGroup>
   </Target>
 
-  <Target Name="PackShapeShiftForAnalyzerTests" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+  <!-- The package is shared by every test target framework. Pack it once so the two builds do not write the same nupkg. -->
+  <Target Name="PackShapeShiftForAnalyzerTests" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' and '$(TargetFramework)' == 'net10.0'">
     <PropertyGroup>
       <AnalyzerPackageTestOutput>$(BaseIntermediateOutputPath)package-under-test\</AnalyzerPackageTestOutput>
     </PropertyGroup>
