@@ -20,9 +20,21 @@ public ref struct CborDecoder : IDecoder
 	/// Initializes a new instance of the <see cref="CborDecoder"/> struct.
 	/// </summary>
 	/// <param name="cbor">The encoded CBOR document.</param>
+	/// <remarks>
+	/// A direct decoder walk does not apply <c>SerializationContext.MaxDepth</c>.
+	/// The reader therefore opts out of <see cref="CborReader"/>'s default depth of 64
+	/// so nested map keys and other deep CBOR documents can still be traversed.
+	/// </remarks>
 	public CborDecoder(ReadOnlyMemory<byte> cbor)
 	{
-		this.reader = new(cbor, CborConformanceMode.Lax, allowMultipleRootLevelValues: true);
+		this.reader = new(
+			cbor,
+			new CborReaderOptions
+			{
+				ConformanceMode = CborConformanceMode.Lax,
+				AllowMultipleRootLevelValues = true,
+				MaxDepth = int.MaxValue,
+			});
 		this.frames = new Frame[8];
 	}
 
