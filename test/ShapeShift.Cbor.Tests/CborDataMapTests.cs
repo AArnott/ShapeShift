@@ -343,6 +343,13 @@ public partial class CborDataMapTests
 		Func<object?> tooDeep = () => Accept(this.OverLimitNestedValue());
 		await Assert.That(tooDeep).Throws<DecoderException>();
 
+		Action skipTooDeep = () =>
+		{
+			CborDecoder decoder = new(Convert.FromHexString(this.OverLimitNestedValue()));
+			decoder.Skip();
+		};
+		await Assert.That(skipTooDeep).Throws<DecoderException>();
+
 		object? Accept(string hex)
 		{
 			CborDecoder decoder = new(Convert.FromHexString(hex));
