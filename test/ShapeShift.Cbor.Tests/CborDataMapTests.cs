@@ -340,6 +340,9 @@ public partial class CborDataMapTests
 		await Assert.That(Accept(this.DeeplyNestedKey())).IsNotNull();
 		await Assert.That(Accept(this.DeeplyNestedValue())).IsNotNull();
 
+		Func<object?> tooDeep = () => Accept(this.OverLimitNestedValue());
+		await Assert.That(tooDeep).Throws<DecoderException>();
+
 		object? Accept(string hex)
 		{
 			CborDecoder decoder = new(Convert.FromHexString(hex));
@@ -389,6 +392,19 @@ public partial class CborDataMapTests
 	{
 		byte[] encoded = new byte[1017];
 		for (int i = 0; i < 508; i++)
+		{
+			encoded[i * 2] = 0xa1;
+			encoded[(i * 2) + 1] = 0x00;
+		}
+
+		return Convert.ToHexString(encoded);
+	}
+
+	private string OverLimitNestedValue()
+	{
+		const int depth = 1025;
+		byte[] encoded = new byte[(depth * 2) + 1];
+		for (int i = 0; i < depth; i++)
 		{
 			encoded[i * 2] = 0xa1;
 			encoded[(i * 2) + 1] = 0x00;

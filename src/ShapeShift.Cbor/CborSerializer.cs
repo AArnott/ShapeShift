@@ -38,7 +38,7 @@ public sealed record CborSerializer : ShapeShiftSerializer<CborEncoder, CborDeco
 	public byte[] Serialize<T, TProvider>(in T? value)
 		where TProvider : IShapeable<T>
 	{
-		CborWriter writer = new(new CborWriterOptions { MaxDepth = int.MaxValue });
+		CborWriter writer = new(new CborWriterOptions { MaxDepth = CborDecoder.MaxReaderDepth });
 		CborEncoder encoder = new(writer);
 		this.Serialize(ref encoder, value, TProvider.GetTypeShape());
 		return writer.Encode();

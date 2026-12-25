@@ -11,6 +11,16 @@ namespace ShapeShift.Cbor;
 /// </summary>
 public ref struct CborDecoder : IDecoder
 {
+	/// <summary>
+	/// Maximum CBOR reader and writer nesting accepted by this format.
+	/// </summary>
+	/// <remarks>
+	/// This is higher than the serializer's default <c>MaxDepth</c> of 64 so a direct
+	/// decoder walk can still traverse nested map keys, while remaining finite so
+	/// <see cref="Skip"/> cannot walk an arbitrarily deep hostile document.
+	/// </remarks>
+	internal const int MaxReaderDepth = 1024;
+
 	private CborReader reader;
 	private Frame[] frames;
 	private int depth;
@@ -22,8 +32,10 @@ public ref struct CborDecoder : IDecoder
 	/// <param name="cbor">The encoded CBOR document.</param>
 	/// <remarks>
 	/// A direct decoder walk does not apply <c>SerializationContext.MaxDepth</c>.
-	/// The reader therefore opts out of <see cref="CborReader"/>'s default depth of 64
-	/// so nested map keys and other deep CBOR documents can still be traversed.
+	/// The reader therefore uses <see cref="MaxReaderDepth"/> instead of
+	/// <see cref="CborReader"/>'s default depth of 64 so nested map keys and other
+	/// deep CBOR documents can still be traversed, while still bounding
+	/// <see cref="Skip"/>.
 	/// </remarks>
 	public CborDecoder(ReadOnlyMemory<byte> cbor)
 	{
@@ -33,7 +45,7 @@ public ref struct CborDecoder : IDecoder
 			{
 				ConformanceMode = CborConformanceMode.Lax,
 				AllowMultipleRootLevelValues = true,
-				MaxDepth = int.MaxValue,
+				MaxDepth = MaxReaderDepth,
 			});
 		this.frames = new Frame[8];
 	}
