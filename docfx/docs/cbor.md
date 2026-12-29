@@ -82,7 +82,8 @@ Formats that do not implement `IEncoder.ArbitraryMapKeys` reject a
 `ShapeShiftDataMap` that contains a non-text key. The serializer's default
 depth limit remains 64, so a map nested deeper than that is rejected by
 `CborSerializer` even though a direct `CborDecoder` walk does not apply that
-limit.
+limit. The decoder still bounds reader nesting at 1024 so a `Skip` of hostile
+input cannot walk an arbitrarily deep document.
 
 `CborEncoder` and `CborDecoder` expose their underlying
 `System.Formats.Cbor` reader/writer for custom converters. ShapeShift's shared
